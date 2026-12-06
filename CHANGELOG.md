@@ -6,7 +6,7 @@ Sections are written automatically from what was merged (see
 [docs/RELEASING.md](./docs/RELEASING.md)). Newest first. Versions follow
 [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.6.0] — 2026-12-06
 
 ### IFC: steel assemblies from Tekla, Advance Steel or SDS2
 
