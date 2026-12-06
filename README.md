@@ -748,7 +748,19 @@ Copyright (c) 2026 Outthinkx. Licensed under the
   ([github.com/lucadesimoni](https://github.com/lucadesimoni)).
 
 The open source components the app includes keep their own licences; every
-distribution carries them in `THIRD_PARTY_NOTICES.txt`.
+distribution carries them in `THIRD_PARTY_NOTICES.txt`. They are permissive
+(MIT, BSD, Apache-2.0, ISC and the like), with one exception:
+
+- **web-ifc**, which opens IFC files, is under the
+  [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). That licence
+  applies only to web-ifc's own files, not to the app, so it does not change
+  the terms above. It is shipped unmodified. Its source is at
+  [github.com/ThatOpen/engine_web-ifc](https://github.com/ThatOpen/engine_web-ifc)
+  (version 0.0.80), as `THIRD_PARTY_NOTICES.txt` also says. Any change made
+  to web-ifc's own files would have to be published under the MPL; none is
+  made. The Mendix widget does not include it.
+
+The build refuses any other copyleft dependency (`scripts/third-party-notices.mjs`).
 
 Versions 0.1.0 and 0.1.1 were published under GPL-3.0-or-later, and copies
 of those versions remain under it. Version 0.2.0, first published under an
