@@ -53,6 +53,15 @@ const RUNTIMES_FROM_CDN = {
   find: /^(\.\/|.*\/vision\/)runtimeUrls$/,
   replacement: resolve(dirname(fileURLToPath(import.meta.url)), 'src/vision/runtimeUrls.cdn.ts'),
 };
+/**
+ * No IFC import in the widget: Mendix hands it assemblies as JSON, and
+ * web-ifc (3.6 MB of script and 1.7 MB of wasm) would otherwise be inlined
+ * into every copy, nearly doubling it. See `src/import/ifcApi.widget.ts`.
+ */
+const NO_IFC_IMPORT = {
+  find: /^(\.\.\/import\/|\.\/import\/|\.\/)ifcApi$/,
+  replacement: resolve(dirname(fileURLToPath(import.meta.url)), 'src/import/ifcApi.widget.ts'),
+};
 /** Inside a Mendix app, that app's privacy notice applies: see `legal.ts`. */
 const NO_LEGAL_LINKS = {
   find: /^(\.\.\/)+legal$|^\.\/legal$/,
@@ -62,7 +71,7 @@ const NO_LEGAL_LINKS = {
 export default defineConfig({
   define: (config as { define?: Record<string, string> }).define,
   resolve: {
-    alias: [RUNTIMES_FROM_CDN, NO_LEGAL_LINKS],
+    alias: [RUNTIMES_FROM_CDN, NO_LEGAL_LINKS, NO_IFC_IMPORT],
   },
   plugins: [leaveOrtWasmOut(), react()],
   publicDir: false,

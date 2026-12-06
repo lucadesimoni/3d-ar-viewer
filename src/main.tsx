@@ -7,6 +7,7 @@ import { trackVisibleHeight } from './ui/visibleHeight';
 import { useStore } from './state/store';
 import { parseUiConfigFromParams } from './ui/config';
 import { ASSEMBLIES } from './data';
+import { IFC_SAMPLES, loadIfcSample } from './import/ifcApi';
 import { getActiveManager } from './render/babylon/managerRegistry';
 import { installEmbedBridge } from './embed/bridge';
 import { installErrorReporting } from './diagnostics/errorReport';
@@ -33,8 +34,15 @@ if (wanted) {
   const chosen = ASSEMBLIES.find((a) => a.id === wanted)
     ?? ASSEMBLIES.find((a) => a.name.toLowerCase() === w)
     ?? ASSEMBLIES.find((a) => a.name.toLowerCase().includes(w));
+  const ifcSample = IFC_SAMPLES.find((x) => x.id === wanted);
   if (chosen) {
     useStore.getState().loadAssembly(chosen);
+  } else if (ifcSample) {
+    // An IFC sample is read when asked for, through the same import as a file.
+    void loadIfcSample(ifcSample.id).then((a) => { if (a) useStore.getState().loadAssembly(a); }).catch((error: unknown) => {
+      logEvent('error', 'ifc failed', { file: ifcSample.name, error: String(error) });
+      useStore.getState().setArError(`${ifcSample.name} could not be opened: ${String(error)}`);
+    });
   } else {
     logEvent('ar', 'unknown assembly in link', { wanted });
     useStore.getState().setArError(`This link asks for “${wanted}”, which is not here — showing ${useStore.getState().assembly.name} instead.`);

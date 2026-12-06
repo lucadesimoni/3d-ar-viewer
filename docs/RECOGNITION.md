@@ -109,10 +109,17 @@ Results from one seed per view (24 views × 8 starts = 96 trials per row):
 | Jet engine | yes | 85% | 67% | 1 | 6.0 → 0.4 | 1.7 | 48 |
 | Equipment rack | no | 53% | 41% | 0 | 5.5 → 1.1 | 2.4 | 42 |
 | Equipment rack | yes | 61% | 39% | 0 | 5.5 → 1.0 | 3.5 | 35 |
+| Steel frame (IFC) | no | 74% | 42% | 0 | 4.4 → 0.8 | 5.0 | 75 |
+| Steel frame (IFC) | yes | 74% | 56% | 0 | 4.4 → 0.6 | 3.1 | 76 |
 
 "Accepted but not good" is mostly within a few pixels but more than 1.5° or
 5 cm out: the depth problem below. The rack's thin rails make it the worst
 case for that.
+
+The steel frame is the IFC sample ([IFC.md](./IFC.md)), read through the same
+import a Tekla export goes through: its parts are triangle meshes, not
+primitives. Its edges land under a pixel from the truth with no wrong moves,
+but at the distance a 4.4 m frame needs, its depth is 3 to 5 cm out.
 
 *Good* means the model's edges within 3 px of the truth, under 1.5° and
 within 5 cm. Along the line of sight a few centimetres barely change the

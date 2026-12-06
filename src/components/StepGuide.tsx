@@ -1,7 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store';
 import type { EligibilityReason } from '../perception/eligibility';
 import { ASSEMBLIES } from '../data';
+import type { AssemblyDef } from '../engine/types';
+import { IFC_SAMPLES, IFC_SUPPORTED, loadIfc, loadIfcSample } from '../import/ifcApi';
+import { logEvent } from '../diagnostics/log';
 import { useUiConfig } from '../ui/UiConfigContext';
 import { useScrollOverflow } from '../ui/useScrollOverflow';
 import { useStepPreview } from './useStepPreview';
@@ -18,6 +21,25 @@ export function StepGuide(): JSX.Element {
   const completeStep = useStore((s) => s.completeStep);
   const reopenStep = useStore((s) => s.reopenStep);
   const preview = useStepPreview();
+  const ifcFile = useRef<HTMLInputElement>(null);
+  const [ifcStatus, setIfcStatus] = useState<{ busy?: string; error?: string }>({});
+  /** Open an IFC model as the assembly, saying what is happening and, if it fails, why. */
+  const openIfc = (label: string, load: () => Promise<AssemblyDef | undefined>) => {
+    setIfcStatus({ busy: `Reading ${label}…` });
+    const t0 = performance.now();
+    load().then((next) => {
+      if (!next) throw new Error(`${label} is not available.`);
+      useStore.getState().loadAssembly(next);
+      setIfcStatus({});
+      logEvent('ui', 'ifc opened', {
+        file: label, parts: next.parts.length, steps: next.steps.length, ms: Math.round(performance.now() - t0),
+      });
+    }).catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      setIfcStatus({ error: message });
+      logEvent('error', 'ifc failed', { file: label, error: message });
+    });
+  };
   const placeStep = useStore((s) => s.placeActiveStepFromStandoff);
   const ui = useUiConfig();
 
@@ -75,18 +97,45 @@ export function StepGuide(): JSX.Element {
               // long-presses.
               title={assembly.name}
               onChange={(e) => {
-                const next = ASSEMBLIES.find((a) => a.id === e.target.value);
+                const value = e.target.value;
+                if (value === 'ifc:open') { ifcFile.current?.click(); return; }
+                if (value.startsWith('ifc:')) {
+                  const sample = IFC_SAMPLES.find((x) => `ifc:${x.id}` === value);
+                  if (sample) openIfc(sample.name, () => loadIfcSample(sample.id));
+                  return;
+                }
+                const next = ASSEMBLIES.find((a) => a.id === value);
                 if (next) useStore.getState().loadAssembly(next);
               }}
             >
+              {/* An opened file is no sample, but it is what is showing. */}
+              {!ASSEMBLIES.some((a) => a.id === assembly.id) && <option value={assembly.id}>{assembly.name}</option>}
               {ASSEMBLIES.map((a) => (
                 <option key={a.id} value={a.id}>{a.name}</option>
               ))}
+              {IFC_SUPPORTED && (
+                <optgroup label="IFC (Tekla, Advance Steel, SDS2…)">
+                  {IFC_SAMPLES.map((x) => <option key={x.id} value={`ifc:${x.id}`}>{x.name}</option>)}
+                  <option value="ifc:open">Open an IFC file…</option>
+                </optgroup>
+              )}
             </select>
           ) : (
             <h2>{assembly.name}</h2>
           )}
           <span className="rev">Rev {assembly.revision} · {assembly.parts.length} parts</span>
+          {ui.showAssemblyPicker && IFC_SUPPORTED && (
+            <input
+              ref={ifcFile} type="file" accept=".ifc" hidden aria-label="IFC file"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = ''; // the same file again is a new pick
+                if (file) openIfc(file.name, async () => loadIfc(new Uint8Array(await file.arrayBuffer()), { fileName: file.name }));
+              }}
+            />
+          )}
+          {ifcStatus.busy && <span className="rev" role="status">{ifcStatus.busy}</span>}
+          {ifcStatus.error && <span className="rev ifc-error" role="alert">{ifcStatus.error}</span>}
         </div>
         <div className="progress-ring" role="progressbar" aria-label="Assembly progress"
           aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(sequence.progress * 100)} style={{ ["--p" as string]: Math.round(sequence.progress * 100) }}>

@@ -11,6 +11,24 @@ export interface Obb {
 }
 
 /** Conservative local half-extents for a mesh spec. */
+/** Half the size of the box round a triangle mesh's positions; worked out once per mesh. */
+const extentsOf = new WeakMap<number[], Vector3>();
+function meshExtents(positions: number[]): Vector3 {
+  const known = extentsOf.get(positions);
+  if (known) return known.clone();
+  const lo = [Infinity, Infinity, Infinity]; const hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i + 2 < positions.length; i += 3) {
+    for (let k = 0; k < 3; k++) {
+      lo[k] = Math.min(lo[k], positions[i + k]); hi[k] = Math.max(hi[k], positions[i + k]);
+    }
+  }
+  const he = positions.length >= 3
+    ? new Vector3((hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, (hi[2] - lo[2]) / 2)
+    : new Vector3(0.01, 0.01, 0.01);
+  extentsOf.set(positions, he);
+  return he.clone();
+}
+
 export function meshHalfExtents(mesh: MeshSpec): Vector3 {
   switch (mesh.type) {
     case 'box':
@@ -22,6 +40,8 @@ export function meshHalfExtents(mesh: MeshSpec): Vector3 {
       return new Vector3(mesh.radius, mesh.height / 2, mesh.radius);
     case 'sphere':
       return new Vector3(mesh.radius, mesh.radius, mesh.radius);
+    case 'mesh':
+      return meshExtents(mesh.positions);
     case 'url':
       // Prefer the author's collision bounds; otherwise a small conservative box
       // until the renderer measures the loaded glTF and feeds real extents back.

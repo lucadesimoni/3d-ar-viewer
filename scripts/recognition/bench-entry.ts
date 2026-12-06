@@ -15,6 +15,10 @@ import { Matrix } from '@babylonjs/core/Maths/math.vector';
 import { Quaternion as BQuaternion, Vector3 as BVector3 } from '@babylonjs/core/Maths/math.vector';
 import { Quaternion, Vector3 } from 'three';
 import { ASSEMBLIES } from '../../src/data';
+import { IfcAPI } from 'web-ifc';
+import ifcWasmUrl from 'web-ifc/web-ifc.wasm?url';
+import { assemblyFromIfc } from '../../src/import/ifc';
+import type { AssemblyDef } from '../../src/engine/types';
 import type { Pose } from '../../src/engine/types';
 import { alignToMarker } from '../../src/engine/alignment';
 import { cameraIntrinsics } from '../../src/perception/intrinsics';
@@ -61,12 +65,13 @@ export interface BenchResult {
 }
 
 async function run(opts: { seed: number; width: number; height: number; bench: BenchView; starts: [number, number, number, number][]; keepFrame?: boolean; workingSize?: number }): Promise<BenchResult> {
-  const frame = await render({ seed: opts.seed, width: opts.width, height: opts.height, bench: opts.bench });
+  const imported = IMPORTED.get(opts.bench.assemblyId);
+  const frame = await render({ seed: opts.seed, width: opts.width, height: opts.height, bench: opts.bench, assembly: imported });
   const bin = atob(frame.rgba); const data = new Uint8ClampedArray(bin.length);
   for (let i = 0; i < bin.length; i++) data[i] = bin.charCodeAt(i);
   const image = new ImageData(data, frame.width, frame.height);
   const k = cameraIntrinsics({ frame: image, operatorFovDeg: frame.fovDeg });
-  const assembly = ASSEMBLIES.find((a) => a.id === opts.bench.assemblyId)!;
+  const assembly = imported ?? ASSEMBLIES.find((a) => a.id === opts.bench.assemblyId)!;
   const model = edgeModel(assembly);
   const field = gradientPyramid(image, opts.workingSize);
   const outlines = {
@@ -116,4 +121,16 @@ async function run(opts: { seed: number; width: number; height: number; bench: B
   };
 }
 
-(window as unknown as { bench: { run: typeof run; identity: Pose } }).bench = { run, identity: IDENTITY };
+/** Assemblies read from IFC, through the app's own import, by id. */
+const IMPORTED = new Map<string, AssemblyDef>();
+async function importIfc(id: string, b64: string): Promise<number> {
+  const api = new IfcAPI();
+  await api.Init(() => ifcWasmUrl, true);
+  const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const assembly = assemblyFromIfc(api, bytes, { id });
+  IMPORTED.set(id, assembly);
+  return assembly.parts.length;
+}
+
+(window as unknown as { bench: { run: typeof run; importIfc: typeof importIfc; identity: Pose } }).bench = { run, importIfc, identity: IDENTITY };

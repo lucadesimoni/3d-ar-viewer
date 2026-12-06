@@ -249,6 +249,7 @@ html:has(.app.native), html:has(.app.native) body { background: transparent; }
 .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
 .panel-ident { min-width: 0; flex: 1; }
 .rev { font-size: 11px; color: var(--muted); }
+.rev.ifc-error { color: var(--error); }
 .progress-ring { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: conic-gradient(var(--accent) calc(var(--p, 0) * 1%), rgba(255,255,255,0.08) 0); border: 1px solid var(--edge); }
 
 /* ---------- Step guide ---------- */

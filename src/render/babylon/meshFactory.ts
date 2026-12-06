@@ -6,7 +6,9 @@ import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CSG } from '@babylonjs/core/Meshes/csg';
 import { PBRMetallicRoughnessMaterial } from '@babylonjs/core/Materials/PBR/pbrMetallicRoughnessMaterial';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Mesh as BabylonMesh } from '@babylonjs/core/Meshes/mesh';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import type { MaterialSpec, MeshSpec, Pose } from '../../engine/types';
@@ -35,6 +37,8 @@ export function buildMesh(scene: Scene, spec: MeshSpec, name: string): Mesh {
       return buildTube(scene, spec.radius, spec.height, spec.wall, name);
     case 'plate':
       return buildPlate(scene, spec, name);
+    case 'mesh':
+      return buildTriangles(scene, spec, name);
     case 'url':
       // Placeholder until the glTF resolves; keeps the pose slot occupied.
       return CreateBox(name, { size: 0.02 }, scene);
@@ -52,6 +56,26 @@ function buildTube(scene: Scene, radius: number, height: number, wall: number, n
   outer.dispose();
   inner.dispose();
   return result;
+}
+
+/**
+ * A triangle mesh. Stored wound outward ((b − a) × (c − a) out of the solid);
+ * Babylon draws the other winding as the front face, so each triangle is
+ * turned round. Normals per vertex: an imported steel member arrives with its
+ * vertices split at every edge, so its faces stay flat.
+ */
+function buildTriangles(scene: Scene, spec: Extract<MeshSpec, { type: 'mesh' }>, name: string): Mesh {
+  const mesh = new BabylonMesh(name, scene);
+  const indices = new Array<number>(spec.indices.length);
+  for (let t = 0; t + 2 < spec.indices.length; t += 3) {
+    indices[t] = spec.indices[t]; indices[t + 1] = spec.indices[t + 2]; indices[t + 2] = spec.indices[t + 1];
+  }
+  const normals: number[] = [];
+  VertexData.ComputeNormals(spec.positions, indices, normals);
+  const data = new VertexData();
+  data.positions = spec.positions; data.indices = indices; data.normals = normals;
+  data.applyToMesh(mesh);
+  return mesh;
 }
 
 /** A flat plate, optionally with a central bore — the bearing-cap shape. */

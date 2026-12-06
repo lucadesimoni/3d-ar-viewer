@@ -339,9 +339,11 @@
     "ONNX Runtime loads its wasm and runs a model",
     "OpenCV loads and runs",
     "a Draco-compressed model decodes into the scene",
+    "an IFC model opens as an assembly, every part drawn",
     "and nothing was fetched from anywhere else",
     "from this origin",
-    "with the decoder from this origin"
+    "with the decoder from this origin",
+    "with web-ifc from this origin"
   ],
   "native-check": [
     "Android with the app installed: \"Open in the Spatial AR app\", carrying the job",

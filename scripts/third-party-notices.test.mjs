@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { allowsProprietary, licenceOf, noticeFor, renderNotices } from './third-party-notices.mjs';
+import { allowsProprietary, licenceOf, noticeFor, renderNotices, sourceOf } from './third-party-notices.mjs';
 
 describe('third-party notices', () => {
   it('lets through only licences that allow a proprietary product', () => {
@@ -10,6 +10,14 @@ describe('third-party notices', () => {
     for (const no of ['GPL-3.0-only', 'AGPL-3.0', 'LGPL-2.1', 'SSPL-1.0', 'UNKNOWN', 'MIT AND GPL-2.0', 'SEE LICENSE IN LICENSE']) {
       expect(allowsProprietary(no), no).toBe(false);
     }
+  });
+
+  it('lets MPL-2.0 through only with its source named, as that licence requires', () => {
+    expect(allowsProprietary('MPL-2.0', 'https://github.com/ThatOpen/engine_web-ifc')).toBe(true);
+    expect(allowsProprietary('MPL-2.0')).toBe(false);
+    expect(sourceOf({ repository: { type: 'git', url: 'git+https://github.com/ThatOpen/engine_web-ifc.git' } }))
+      .toBe('https://github.com/ThatOpen/engine_web-ifc');
+    expect(sourceOf({})).toBeUndefined();
   });
 
   it('reads the licence however a package states it', () => {
