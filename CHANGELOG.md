@@ -24,6 +24,10 @@ Sections are written automatically from what was merged (see
   from the app's own site. The Mendix widget leaves it out.
 - Switching to another assembly now frames the camera on it.
 
+## [0.5.1] — 2026-10-25
+
+- Roadmap brought up to date
+
 ## [0.5.0] — 2026-10-14
 
 ### The overlay lines itself up with the real object, for any assembly
