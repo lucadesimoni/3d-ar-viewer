@@ -8,8 +8,9 @@
  * was pointed at the wrong files: a Draco-compressed model never decoded at all,
  * and nothing checked it. So each is loaded here by the app's own code and made
  * to do real work: OpenCV builds a matrix, ONNX Runtime runs a model, a
- * Draco-compressed part appears in the scene. And no request may leave the
- * app's origin while it happens.
+ * Draco-compressed part appears in the scene, the sample IFC steel frame opens
+ * as an assembly with all its parts drawn. And no request may leave the app's
+ * origin while it happens.
  *
  * Usage: node scripts/runtime-check.mjs   (with the app served on PREVIEW_URL)
  */
@@ -107,7 +108,7 @@ page.on('request', (r) => {
 });
 const runtimeRequests = [];
 page.on('response', (r) => {
-  if (/opencv|ort-wasm|draco/i.test(r.url())) runtimeRequests.push(`${r.status()} ${r.url()}`);
+  if (/opencv|ort-wasm|draco|web-ifc|\.ifc$/i.test(r.url())) runtimeRequests.push(`${r.status()} ${r.url()}`);
 });
 // The fixture is served as if it were the deployment's own model file.
 await page.route('**/__fixtures/draco-cube.glb', (route) => route.fulfill({
@@ -168,6 +169,26 @@ check('a Draco-compressed model decodes into the scene', drawn,
   drawn ? `part ${partId}` : `part ${partId} kept its placeholder`);
 check('with the decoder from this origin', dracoFrom.length > 0 && dracoFrom.every((r) => r.startsWith('200 ') && r.includes(ownOrigin)),
   dracoFrom.join(', ') || 'never requested');
+
+// --- web-ifc. --------------------------------------------------------------------
+// The sample steel frame, opened as the picker opens it: through the IFC import.
+await page.evaluate(() => {
+  const picker = document.querySelector('.assembly-picker');
+  picker.value = 'ifc:steel-frame';
+  picker.dispatchEvent(new Event('change', { bubbles: true }));
+});
+const ifc = await page.waitForFunction(() => {
+  const { assembly } = window.spatialStore.getState();
+  const m = window.spatialScene?.();
+  if (assembly.id !== 'steel-frame' || !m) return false;
+  const drawn = assembly.parts.filter((p) => (m.parts?.get(p.id)?.mesh?.getTotalVertices?.() ?? 0) >= 8).length;
+  return { parts: assembly.parts.length, drawn, steps: assembly.steps.map((s) => s.title).join(', ') };
+}, undefined, { timeout: 30000 }).then((h) => h.jsonValue(), () => undefined);
+const ifcFrom = runtimeRequests.filter((r) => /web-ifc.*\.wasm/i.test(r));
+check('an IFC model opens as an assembly, every part drawn', Boolean(ifc && ifc.parts === 15 && ifc.drawn === 15),
+  ifc ? `${ifc.drawn} of ${ifc.parts} parts drawn; steps: ${ifc.steps}` : 'never opened');
+check('with web-ifc from this origin', ifcFrom.length > 0 && ifcFrom.every((r) => r.startsWith('200 ') && r.includes(ownOrigin)),
+  ifcFrom.join(', ') || 'never requested');
 
 check('and nothing was fetched from anywhere else', offsite.length === 0,
   [...new Set(offsite)].slice(0, 4).join(', ') || 'none');

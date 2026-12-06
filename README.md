@@ -253,6 +253,7 @@ PLM endpoints cannot be read by the browser without a host-managed delivery path
 | Original PLM identifiers | Optional `source: { system: "teamcenter", itemId, revisionId, occurrenceId }` on assembly/parts |
 | Occurrence transform | `targetPose`, normalized to metres and the viewer's left-handed Y-up assembly frame |
 | Tessellated geometry | `mesh: { type: "url", url, bounds, scale? }`; glTF loader handles glTF's native handedness |
+| Triangles inline (an IFC import) | `mesh: { type: "mesh", positions, indices }`: part frame, metres, wound outward ([docs/IFC.md](./docs/IFC.md)) |
 | Work instructions, mates, tolerances | `steps`, `connectors`, `defaultTolerance`; these must be authored, not inferred from a mesh |
 
 `sourceUnits` records CAD authoring units for display only; it does **not** convert
@@ -627,8 +628,14 @@ resize, because rotating an iPad changes which axis gets cropped.
 
 ## Sample assemblies
 
-Three are bundled; switch between them with the picker at the top of the step
-guide, or open one directly with `?assembly=kallax-4x4`.
+Five are bundled, and a sample steel frame comes as an IFC file; switch
+between them with the picker at the top of the step guide, or open one directly
+with `?assembly=kallax-4x4` (or `?assembly=steel-frame`).
+
+**Your own IFC.** The same picker opens an IFC file from Tekla, Advance Steel
+or SDS2 as an assembly, with one step per element assembly. See
+[docs/IFC.md](./docs/IFC.md) for what comes across and what has to be added by
+hand.
 
 - **`src/data/gearbox.ts`** — a small worked two-stage bench gearbox (11 parts)
   that exercises every diagnostic: a handed pair of bearing caps (the swap trap),

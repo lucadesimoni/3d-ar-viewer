@@ -56,7 +56,7 @@ from breaking one of them:
    on AR anchoring, tracking and the HUD, 84 on layout, 32 on the diagnostics
    log, 24 on the step guidance, 24 on the native-app bridge, 14 on placing
    and snapping, 14 on what a static host has to satisfy, 11 on operator
-   notes, 7 on the self-hosted runtimes — alongside 725 unit tests.
+   notes, 9 on the self-hosted runtimes and IFC — alongside 735 unit tests.
 
 ---
 
@@ -68,6 +68,7 @@ from breaking one of them:
 | Snapping and fit verification | Done; drag a part, it seats on the joint or reports why not |
 | Diagnostics | Fit, seating, sequence, interference (OBB SAT), keep-out, handed swap, missing part |
 | Markerless object anchoring | Grid facade → metric pose, then frame-by-frame tracking |
+| IFC import | Tekla, Advance Steel, SDS2 exports open as assemblies: parts with their own geometry, steps from element assemblies ([docs/IFC.md](./docs/IFC.md)); tested on a generated sample, **not yet on a real export** |
 | Lining up with the real object | Any assembly: edge registration refines a placement within ~20–30 px ([docs/RECOGNITION.md](./docs/RECOGNITION.md)) |
 | AR on Android/Quest/visionOS | WebXR `immersive-ar` with hit-test and DOM overlay |
 | AR on iOS Safari | Camera passthrough, gravity-derived floor, aim-and-tap, object tracking |
@@ -121,10 +122,14 @@ headline feature real. The protocol is already sized for it: a few hundred bytes
 per second, not video.
 
 ### 4. Asset pipeline
-Parts are primitives or glTF today. A CAD path — STEP or a native format into
-decimated glTF, with per-part metadata carried through — is what makes this
-usable on anything other than the bundled samples. USDZ falls out of the same
-pipeline and switches on AR Quick Look, which is currently dead code.
+Parts are primitives, glTF, or triangles from an **IFC file** opened in the app
+([docs/IFC.md](./docs/IFC.md)), which covers steel detailing exports. Next on
+that path: open a real Tekla or Advance Steel export (the sample is generated,
+and real ones carry boolean cuts and faceted breps), and let an imported
+model's steps be edited and saved. For mechanical CAD, a path from STEP or a
+native format into decimated glTF, with per-part metadata carried through, is
+still missing. USDZ falls out of the same pipeline and switches on AR Quick
+Look, which is currently dead code.
 
 **Candidate for the conversion half: [fascat](https://github.com/pavelsimo/fascat)**
 (MIT, Python 3.10+, `pip install fascat`). It reads STEP, IGES, OpenCASCADE BREP
@@ -177,6 +182,52 @@ from nothing means searching where it could stand on the floor and which
 way it faces, scoring each candidate on the same edges, and refining the
 best few. Ship it only if the benchmark shows it does not lock onto the wrong
 thing: a wrong lock is worse than asking the operator to tap.
+
+---
+
+## Where this sits: steel fabrication
+
+Steel fabricators are a market that already buys AR, and IFC is how their
+models travel. [Steel Projects](https://www.steelprojects.com/de/) (Ficep
+group) sells workshop software to them: CNC programming, nesting, production
+tracking, EN 1090 traceability. It talks to Tekla, Advance Steel and SDS2
+through IFC. Its **Easy Check** is AR quality control on an iPad Pro, built on
+Twyn's technology. Its own claims:
+
+- the CAD model (IFC or STEP) is laid over the physical assembly;
+- alignment is automatic after a scan of the parts;
+- accuracy is "1 mm pro Meter, selbst bei großen Konstruktionen";
+- deviations are marked on the parts in real time;
+- quality reports come out with annotated screenshots.
+
+| | Easy Check | This app |
+|---|---|---|
+| Job | Check a finished assembly against its model | Guide the assembly step by step, checking each part as it goes in |
+| Model in | IFC, STEP | IFC, glTF, primitives; no STEP |
+| Lining up | Automatic, from a scan | A tap or the platform's anchor, then edge alignment within ~20–30 px |
+| Accuracy | 1 mm per metre (claimed) | 1–3 cm on renders; unproven on real frames |
+| Hardware | iPad Pro, with its depth sensor | Any phone or browser; native shells optional |
+| Out | Deviations, QC report | Step progress, step check, diagnostics log |
+
+What follows from it:
+
+- **Guidance is the open side.** Easy Check checks what was built. Nothing in
+  its material guides the fitter and welder through building it: which part
+  next, where it goes, whether it is in. That is this app's job, and the IFC
+  import gives it the fabricator's own models.
+- **Steel suits the alignment.** Beams and plates are boxes with straight
+  edges: the shapes the alignment benchmark does best on. The IFC sample lines
+  up within a pixel, with no wrong moves.
+- **Millimetres need depth.** A camera image alone gives centimetres. Matching
+  Easy Check's figure would take a depth sensor (an iPad Pro's, through the
+  native shell), and is not worth chasing before item 1's first device session.
+- **A QC report is a small step from here.** The step check already decides,
+  per part, whether it is in place, and diagnostics captures already keep
+  frames. Exporting that as a report with annotated screenshots would answer
+  the inspection use without becoming an inspection product.
+
+First proof needed: open a real Tekla or Advance Steel export of a fabricated
+assembly and guide its build in the workshop.
 
 ---
 

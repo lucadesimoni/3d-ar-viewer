@@ -6,6 +6,24 @@ Sections are written automatically from what was merged (see
 [docs/RELEASING.md](./docs/RELEASING.md)). Newest first. Versions follow
 [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### IFC: steel assemblies from Tekla, Advance Steel or SDS2
+
+- The assembly picker opens an IFC file as an assembly to guide. Every steel
+  element becomes a part with its own geometry, named by its mark and profile
+  ("Column C1 (HEA200)"). There is one step per element assembly, in erection
+  order: columns, beams, bracing, plates. See docs/IFC.md for what comes
+  across and what has to be added by hand.
+- A sample steel frame opens from the same picker, or with
+  `?assembly=steel-frame`.
+- Lining the overlay up with the real object works on imported members too.
+  In the benchmark the sample lines up within a pixel, with no wrong moves.
+- Not yet tried on a real Tekla or Advance Steel export.
+- The IFC reader, web-ifc (MPL-2.0), loads only when an IFC file is opened,
+  from the app's own site. The Mendix widget leaves it out.
+- Switching to another assembly now frames the camera on it.
+
 ## [0.5.0] — 2026-10-14
 
 ### The overlay lines itself up with the real object, for any assembly
