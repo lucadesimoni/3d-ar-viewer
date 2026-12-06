@@ -250,8 +250,9 @@ function sphereEdges(r: number): ModelEdge[] {
 
 /**
  * The edges of a part's shape, in its own frame, for the shapes the app
- * builds itself. A part loaded from a file has none here: its triangles are
- * known only once loaded, and `edgesFromTriangles` turns them into edges.
+ * builds itself and for parts given as triangles (an IFC import). A part
+ * loaded from a glTF file has none here: its triangles are known only once
+ * loaded, and `edgesFromTriangles` turns them into edges.
  */
 export function shapeEdges(mesh: MeshSpec): ModelEdge[] {
   switch (mesh.type) {
@@ -285,6 +286,8 @@ export function shapeEdges(mesh: MeshSpec): ModelEdge[] {
     }
     case 'sphere':
       return sphereEdges(mesh.radius);
+    case 'mesh':
+      return edgesFromTriangles(mesh.positions, mesh.indices);
     case 'url':
       return [];
   }

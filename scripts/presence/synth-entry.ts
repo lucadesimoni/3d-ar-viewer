@@ -250,8 +250,8 @@ export interface BenchFrame {
 }
 
 export async function render(opts: { seed: number; width: number; height: number }): Promise<Sample[]>;
-export async function render(opts: { seed: number; width: number; height: number; bench: BenchView }): Promise<BenchFrame>;
-export async function render(opts: { seed: number; width: number; height: number; bench?: BenchView }): Promise<Sample[] | BenchFrame> {
+export async function render(opts: { seed: number; width: number; height: number; bench: BenchView; assembly?: AssemblyDef }): Promise<BenchFrame>;
+export async function render(opts: { seed: number; width: number; height: number; bench?: BenchView; assembly?: AssemblyDef }): Promise<Sample[] | BenchFrame> {
   seed = opts.seed;
   const bench = opts.bench;
   if (!engine) {
@@ -267,7 +267,8 @@ export async function render(opts: { seed: number; width: number; height: number
 
   // --- The assembly, part-way through its build. ---------------------------
   const kallaxes = ASSEMBLIES.filter((a) => a.id.includes('kallax'));
-  const assembly = bench ? ASSEMBLIES.find((a) => a.id === bench.assemblyId)!
+  // A bench view may bring its own assembly (an IFC import), not one of the samples.
+  const assembly = bench ? opts.assembly ?? ASSEMBLIES.find((a) => a.id === bench.assemblyId)!
     : chance(0.8) ? pick(kallaxes) : pick(ASSEMBLIES.filter((a) => !a.id.includes('kallax')));
   const steps = assembly.steps;
   // Stage = steps complete; the step after it is partly done.

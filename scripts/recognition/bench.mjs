@@ -47,7 +47,9 @@ const GOOD_DEG = 1.5;
 const GOOD_M = 0.05;
 const FALSE_PX = 6;
 
-const ASSEMBLIES = ['bench-gearbox', 'kallax-4x2', 'kallax-4x4', 'jet-engine', 'equipment-rack'];
+const ASSEMBLIES = ['bench-gearbox', 'kallax-4x2', 'kallax-4x4', 'jet-engine', 'equipment-rack', 'steel-frame'];
+/** Assemblies read from IFC files, through the app's own import (`src/import/ifc.ts`). */
+const FROM_IFC = { 'steel-frame': 'public/samples/steel-frame.ifc' };
 const VIEWS = [];
 for (const azimuthDeg of [0, -35, 35]) {
   for (const elevationDeg of [10, 30]) {
@@ -87,6 +89,10 @@ const page = await browser.newPage();
 page.on('pageerror', (e) => console.error('pageerror', e.message));
 await page.setContent('<!doctype html><body style="margin:0"></body>');
 await page.addScriptTag({ content: code });
+for (const id of ids.filter((a) => FROM_IFC[a])) {
+  const parts = await page.evaluate(([i, b]) => window.bench.importIfc(i, b), [id, readFileSync(join(ROOT, FROM_IFC[id])).toString('base64')]);
+  process.stdout.write(`${id}: ${parts} parts read from ${FROM_IFC[id]}\n`);
+}
 if (FRAMES) mkdirSync(FRAMES, { recursive: true });
 
 const rows = [];

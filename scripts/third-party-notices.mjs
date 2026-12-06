@@ -11,6 +11,14 @@
  * the npm package, the container image and the live site) next to the app's
  * own LICENSE. The Mendix widget packages a copy of both.
  *
+ * One weak-copyleft licence is allowed too: MPL-2.0 (web-ifc, for opening
+ * IFC files). It covers only its own files, so a product built with it may be
+ * licensed as its owner chooses, on two conditions: the licence text travels
+ * with it, and whoever receives the compiled files is told where that
+ * component's source is. So an MPL package is accepted only if it names its
+ * source repository, and its notice says where that is. Its own files must
+ * not be changed here; nothing in this repository patches them.
+ *
  * A dependency whose licence does not allow a proprietary product (GPL,
  * AGPL, LGPL, SSPL, or none stated) stops the build rather than shipping.
  */
@@ -24,6 +32,17 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** Licences that allow use in a proprietary product, given their notices are kept. */
 export const PERMISSIVE = new Set(['MIT', 'ISC', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', '0BSD', 'Zlib', 'CC0-1.0', 'Unlicense', 'BlueOak-1.0.0']);
 
+/** Weak copyleft, file by file: allowed when the component's source can be pointed to. */
+export const FILE_COPYLEFT = new Set(['MPL-2.0']);
+
+/** Where a package's source is, from its package.json, as a URL; undefined if it does not say. */
+export function sourceOf(pkg) {
+  const repo = typeof pkg.repository === 'string' ? pkg.repository : pkg.repository?.url;
+  if (!repo) return undefined;
+  const url = repo.replace(/^git\+/, '').replace(/\.git$/, '').replace(/^git:\/\//, 'https://');
+  return /^https:\/\//.test(url) ? url : undefined;
+}
+
 /** A package.json's licence, as one SPDX-ish string. */
 export function licenceOf(pkg) {
   if (typeof pkg.license === 'string') return pkg.license;
@@ -33,11 +52,11 @@ export function licenceOf(pkg) {
 }
 
 /** Whether `licence` (an SPDX expression) leaves a proprietary product possible. */
-export function allowsProprietary(licence) {
+export function allowsProprietary(licence, source) {
   const expr = licence.replace(/[()]/g, ' ').trim();
-  if (/\bOR\b/.test(expr)) return expr.split(/\s+OR\s+/).some((part) => allowsProprietary(part));
-  if (/\bAND\b/.test(expr)) return expr.split(/\s+AND\s+/).every((part) => allowsProprietary(part));
-  return PERMISSIVE.has(expr);
+  if (/\bOR\b/.test(expr)) return expr.split(/\s+OR\s+/).some((part) => allowsProprietary(part, source));
+  if (/\bAND\b/.test(expr)) return expr.split(/\s+AND\s+/).every((part) => allowsProprietary(part, source));
+  return PERMISSIVE.has(expr) || (FILE_COPYLEFT.has(expr) && Boolean(source));
 }
 
 const LICENCE_FILE = /^(licen[cs]e|copying|notice)(\.(md|txt|markdown))?$/i;
@@ -102,13 +121,17 @@ export function noticeFor(dir) {
   const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
   const texts = readdirSync(dir).filter((f) => LICENCE_FILE.test(f)).sort()
     .map((f) => readFileSync(join(dir, f), 'utf8').trim());
+  const source = sourceOf(pkg);
   return {
     name: pkg.name,
     version: pkg.version,
     licence: licenceOf(pkg),
-    text: texts.join('\n\n')
+    source,
+    text: (FILE_COPYLEFT.has(licenceOf(pkg)) && source
+      ? `Source code of this component, unmodified: ${source} (version ${pkg.version}).\n\n` : '')
+      + (texts.join('\n\n')
       || STANDARD[licenceOf(pkg)]?.(holderOf(pkg))
-      || `${licenceOf(pkg)} (no licence file included in the package)`,
+      || `${licenceOf(pkg)} (no licence file included in the package)`),
   };
 }
 
@@ -144,7 +167,7 @@ function productionPackages() {
 function main() {
   const outDir = resolve(ROOT, process.argv[2] ?? 'dist');
   const notices = productionPackages();
-  const refused = notices.filter((n) => !allowsProprietary(n.licence));
+  const refused = notices.filter((n) => !allowsProprietary(n.licence, n.source));
   if (refused.length) {
     throw new Error(`these dependencies' licences do not allow a proprietary product: ${
       refused.map((n) => `${n.name}@${n.version} (${n.licence})`).join(', ')}`);

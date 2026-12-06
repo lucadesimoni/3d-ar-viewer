@@ -2087,6 +2087,11 @@ export class SceneManager {
     this.buildParts();
     this.buildBackground();
     this.freezeStatic();
+    // A different assembly is a different size: the view set for the last one
+    // (by the operator or by framing) kept a 4 m steel frame at the distance
+    // that suited a gearbox, inside it. Outside AR, frame the new one.
+    this.cameraTouched = false;
+    if (!this.arMode) this.frameCamera();
   }
 
   /**

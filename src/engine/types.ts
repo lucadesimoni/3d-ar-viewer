@@ -61,6 +61,13 @@ export type MeshSpec =
   | { type: 'tube'; radius: number; height: number; wall: number }
   | { type: 'plate'; size: Vec3; holeRadius?: number }
   /**
+   * Triangles: a shape no primitive describes, such as a steel member imported
+   * from IFC. Positions are in the part's own frame, metres, centred on the
+   * box round them; three per vertex. Indices three per triangle, wound so
+   * that (b − a) × (c − a) points out of the solid.
+   */
+  | { type: 'mesh'; positions: number[]; indices: number[] }
+  /**
    * An external 3D model (glTF 2.0 / GLB — the right runtime format for web AR).
    * `bounds` is the full size in metres used for collision/occlusion when the
    * mesh has not been measured yet; without it the engine falls back to a small

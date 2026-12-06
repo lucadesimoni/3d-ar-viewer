@@ -141,9 +141,27 @@ function tolerance(value: unknown, path: string): Tolerance {
   return result;
 }
 
+/** A part's triangles: at most this many vertices, so one file cannot take the tab's memory. */
+export const MAX_MESH_VERTICES = 200_000;
+
+function triangles(o: ObjectValue, path: string): MeshSpec {
+  const positions = o.positions; const indices = o.indices;
+  if (!Array.isArray(positions) || positions.length === 0 || positions.length % 3 !== 0) {
+    fail(`${path}.positions`, 'expected x, y, z numbers, three per vertex');
+  }
+  if (positions.length / 3 > MAX_MESH_VERTICES) fail(`${path}.positions`, `more than ${MAX_MESH_VERTICES} vertices`);
+  if (!positions.every((v) => typeof v === 'number' && Number.isFinite(v))) fail(`${path}.positions`, 'expected finite numbers');
+  if (!Array.isArray(indices) || indices.length === 0 || indices.length % 3 !== 0) {
+    fail(`${path}.indices`, 'expected vertex indices, three per triangle');
+  }
+  const count = positions.length / 3;
+  if (!indices.every((i) => Number.isInteger(i) && i >= 0 && i < count)) fail(`${path}.indices`, 'expected whole numbers naming a vertex');
+  return { type: 'mesh', positions: positions as number[], indices: indices as number[] };
+}
+
 function mesh(value: unknown, path: string): MeshSpec {
   const o = object(value, path);
-  const type = oneOf(['box', 'plate', 'cylinder', 'sphere', 'tube', 'url'] as const)(o.type, `${path}.type`);
+  const type = oneOf(['box', 'plate', 'cylinder', 'sphere', 'tube', 'mesh', 'url'] as const)(o.type, `${path}.type`);
   switch (type) {
     case 'box': return { type, size: size(o.size, `${path}.size`) };
     case 'plate': return {
@@ -160,6 +178,7 @@ function mesh(value: unknown, path: string): MeshSpec {
       if (wall >= radius) fail(`${path}.wall`, 'must be smaller than the outer radius');
       return { type, radius, wall, height: positive(o.height, `${path}.height`) };
     }
+    case 'mesh': return triangles(o, path);
     case 'url': return {
       type, url: assetUrl(o.url, `${path}.url`),
       scale: optional(o, 'scale', path, positive), bounds: optional(o, 'bounds', path, size),
